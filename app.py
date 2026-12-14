@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, session
 import libsql_client
-
+import requests
+import os
 app = Flask(__name__)
 app.secret_key = 'nexus_secret_key_2026'
 
@@ -47,7 +48,8 @@ def contact():
     if request.method == 'POST':
         name, email, message = request.form['name'], request.form['email'], request.form['message']
         with libsql_client.create_client_sync(url=TURSO_URL, auth_token=TURSO_TOKEN) as client:
-            client.execute("INSERT INTO messages (name, email, message) VALUES (?, ?, ?)", (name, email, message))
+            client.execute("INSERT INTO messages (name, email, message) VALUES (?, ?, ?)", (name, email, message))        
+            requests.post(os.environ.get("DISCORD_WEBHOOK", ""), json={"username": "NEXUS Studio", "content": f"New message from {name} ({email}): {message}"})
         return "<body style='background:#0a0512;color:white;font-family:sans-serif;text-align:center;padding-top:20%;'><h2>تم إرسال رسالتك بنجاح! شكراً لتواصلك.</h2><div><a href='/' style='color:#06b6d4;text-decoration:none;'>العودة للرئيسية</a></div></body>"
     return render_template('contact.html')
 
